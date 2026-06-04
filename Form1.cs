@@ -250,7 +250,6 @@ namespace ThaiTTS
         private void PopulateVoiceCombo()
         {
             // Add Google Fallbacks
-            cmbVoice.Items.Add(new VoiceItem("✨ AI: 🇹🇭 หนูน้อยหมวกแดง (F5-TTS Local)", true));
             cmbVoice.Items.Add(new VoiceItem("🌐 เสียง Google / สิริ (ไทย)", "th"));
             cmbVoice.Items.Add(new VoiceItem("🌐 เสียงสิริ 2 (สิริ แบบที่ 2)", "th"));
             cmbVoice.Items.Add(new VoiceItem("☁ เสียง Google (ภาษาอังกฤษ - US)", "en-US"));
@@ -492,12 +491,6 @@ namespace ThaiTTS
                 var vi = (VoiceItem)cmbVoice.SelectedItem;
                 SetStatus($"▶ กำลังพูดด้วยเสียง {vi.Name}", C.Ok);
 
-                if (vi.IsF5TTS)
-                {
-                    await PlayF5TTSAsync(text, token);
-                    return;
-                }
-
                 if (vi.IsGoogle)
                 {
                     try
@@ -612,66 +605,6 @@ namespace ThaiTTS
             return list;
         }
 
-        private async Task PlayF5TTSAsync(string text, CancellationToken token)
-        {
-            try
-            {
-                string refAudioPath = System.IO.Path.Combine(Application.StartupPath, "red_hood_ref.wav");
-                string refText = "นี่คือเสียงต้นฉบับค่ะ";
-                
-                if (!System.IO.File.Exists(refAudioPath))
-                {
-                    using (var synth = new SpeechSynthesizer())
-                    {
-                        var voice = synth.GetInstalledVoices().FirstOrDefault(v => v.VoiceInfo.Culture.Name.StartsWith("th"))?.VoiceInfo.Name;
-                        if (voice != null) synth.SelectVoice(voice);
-                        synth.SetOutputToWaveFile(refAudioPath);
-                        synth.Speak(refText);
-                        synth.SetOutputToDefaultAudioDevice();
-                    }
-                }
-                
-                SetStatus("กำลังให้ AI สร้างเสียง (อาจใช้เวลาสักครู่)...", C.DT2);
-                
-                var payload = new
-                {
-                    text = text,
-                    ref_audio_path = refAudioPath,
-                    ref_text = refText
-                };
-                
-                string json = System.Text.Json.JsonSerializer.Serialize(payload);
-                var content = new System.Net.Http.StringContent(json, System.Text.Encoding.UTF8, "application/json");
-                
-                using var client = new System.Net.Http.HttpClient();
-                client.Timeout = TimeSpan.FromMinutes(5);
-                var response = await client.PostAsync("http://127.0.0.1:5050/generate", content, token);
-                
-                if (response.IsSuccessStatusCode)
-                {
-                    byte[] audioBytes = await response.Content.ReadAsByteArrayAsync();
-                    double vol = trkVolume.Value / 100.0;
-                    int spd = trkSpeed.Value;
-                    SetStatus($"🔊 กำลังเล่นเสียง...", C.Ok);
-                    await PlayBytesWithMediaPlayerAsync(audioBytes, vol, spd, token);
-                }
-                else
-                {
-                    string errorMsg = await response.Content.ReadAsStringAsync();
-                    MessageBox.Show("F5-TTS Error: " + errorMsg, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                }
-            }
-            catch (Exception ex)
-            {
-                if (!token.IsCancellationRequested)
-                {
-                    MessageBox.Show("F5-TTS Server might not be running.\n\n" + ex.Message, "Connection Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                }
-            }
-            finally
-            {
-                SetStatus("พร้อมใช้งาน", C.Ok);
-            }
         }
 
         private async Task PlayBytesWithMediaPlayerAsync(byte[] bytes, double volume, int speed, CancellationToken token)
@@ -944,7 +877,6 @@ namespace ThaiTTS
             public string GoogleLang { get; }
             public bool IsEdge { get; }
             public string EdgeName { get; }
-            public bool IsF5TTS { get; }
 
             public VoiceItem(VoiceInformation i) 
             { 
@@ -952,7 +884,6 @@ namespace ThaiTTS
                 Name = i.DisplayName; 
                 IsGoogle = false; 
                 GoogleLang = "";
-                IsF5TTS = false;
             }
             
             public VoiceItem(string name, string lang = "th") 
@@ -960,18 +891,9 @@ namespace ThaiTTS
                 Name = name; 
                 IsGoogle = true; 
                 GoogleLang = lang;
-                IsF5TTS = false;
             }
             
-            public VoiceItem(string name, bool isF5TTS)
-            {
-                Name = name;
-                IsGoogle = false;
-                GoogleLang = "";
-                IsF5TTS = isF5TTS;
-            }
-            
-            public override string ToString() => (IsGoogle || IsF5TTS) ? $"{Name}" : $"{Name}  [{Info?.Language}]";
+            public override string ToString() => IsGoogle ? $"{Name}" : $"{Name}  [{Info!.Language}]";
         }
 
         private class LangItem
