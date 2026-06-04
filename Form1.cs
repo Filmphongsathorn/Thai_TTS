@@ -621,7 +621,7 @@ namespace ThaiTTS
                 
                 if (!System.IO.File.Exists(refAudioPath))
                 {
-                    using (var synth = new SpeechSynthesizer())
+                    using (var synth = new System.Speech.Synthesis.SpeechSynthesizer())
                     {
                         var voice = synth.GetInstalledVoices().FirstOrDefault(v => v.VoiceInfo.Culture.Name.StartsWith("th"))?.VoiceInfo.Name;
                         if (voice != null) synth.SelectVoice(voice);
