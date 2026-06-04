@@ -251,6 +251,8 @@ namespace ThaiTTS
         {
             // Add Google Fallbacks
             cmbVoice.Items.Add(new VoiceItem("✨ AI: 🇹🇭 หนูน้อยหมวกแดง (F5-TTS Local)", true));
+            cmbVoice.Items.Add(new VoiceItem("☁ เสียง Microsoft (Premwadee Neural)", "th-TH-PremwadeeNeural", true));
+            cmbVoice.Items.Add(new VoiceItem("☁ เสียง Microsoft (Niwat Neural)", "th-TH-NiwatNeural", true));
             cmbVoice.Items.Add(new VoiceItem("🌐 เสียง Google / สิริ (ไทย)", "th"));
             cmbVoice.Items.Add(new VoiceItem("🌐 เสียงสิริ 2 (สิริ แบบที่ 2)", "th"));
             cmbVoice.Items.Add(new VoiceItem("☁ เสียง Google (ภาษาอังกฤษ - US)", "en-US"));
@@ -498,6 +500,12 @@ namespace ThaiTTS
                     return;
                 }
 
+                if (vi.IsEdge)
+                {
+                    await PlayEdgeTTSAsync(text, vi.EdgeName, token);
+                    return;
+                }
+
                 if (vi.IsGoogle)
                 {
                     try
@@ -610,6 +618,71 @@ namespace ThaiTTS
             }
             if (text.Length > 0) list.Add(text.Trim());
             return list;
+        }
+
+        private async Task PlayEdgeTTSAsync(string text, string edgeVoice, CancellationToken token)
+        {
+            try
+            {
+                SetStatus("กำลังดาวน์โหลดเสียง Microsoft Neural...", C.DT2);
+                string outFile = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "edge_tts_out.mp3");
+                if (System.IO.File.Exists(outFile)) System.IO.File.Delete(outFile);
+
+                string edgeCli = System.IO.Path.Combine(Application.StartupPath, "backend", "venv", "Scripts", "edge-tts.exe");
+                
+                // Rate string e.g. +10% or -10%
+                string rateStr = "";
+                int speed = trkSpeed.Value;
+                if (speed != 0)
+                {
+                    int percentage = speed * 10;
+                    rateStr = $"--rate {(percentage > 0 ? "+" : "")}{percentage}%";
+                }
+
+                string volumeStr = "";
+                double vol = trkVolume.Value / 100.0;
+                if (vol < 1.0)
+                {
+                    int vDrop = (int)((1.0 - vol) * -100);
+                    volumeStr = $"--volume {vDrop}%";
+                }
+                
+                var psi = new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = edgeCli,
+                    Arguments = $"-v {edgeVoice} {rateStr} {volumeStr} -t \"{text.Replace("\"", "\\\"")}\" --write-media \"{outFile}\"",
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                };
+                
+                using (var p = System.Diagnostics.Process.Start(psi))
+                {
+                    if (p != null) await p.WaitForExitAsync(token);
+                }
+
+                if (System.IO.File.Exists(outFile))
+                {
+                    byte[] audioBytes = await System.IO.File.ReadAllBytesAsync(outFile, token);
+                    SetStatus($"🔊 กำลังเล่นเสียง...", C.Ok);
+                    // We already applied speed/volume via edge-tts arguments, so pass normal values to player
+                    await PlayBytesWithMediaPlayerAsync(audioBytes, 1.0, 0, token);
+                }
+                else
+                {
+                    SetStatus("❌ ไม่สามารถดึงเสียงจาก Microsoft ได้ (เช็คอินเทอร์เน็ต)", C.Err);
+                }
+            }
+            catch (Exception ex)
+            {
+                if (!token.IsCancellationRequested)
+                {
+                    MessageBox.Show("Edge TTS Error:\n\n" + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
+            finally
+            {
+                SetStatus("พร้อมใช้งาน", C.Ok);
+            }
         }
 
         private async Task PlayF5TTSAsync(string text, CancellationToken token)
@@ -953,6 +1026,8 @@ namespace ThaiTTS
                 IsGoogle = false; 
                 GoogleLang = "";
                 IsF5TTS = false;
+                IsEdge = false;
+                EdgeName = "";
             }
             
             public VoiceItem(string name, string lang = "th") 
@@ -961,6 +1036,18 @@ namespace ThaiTTS
                 IsGoogle = true; 
                 GoogleLang = lang;
                 IsF5TTS = false;
+                IsEdge = false;
+                EdgeName = "";
+            }
+            
+            public VoiceItem(string name, string edgeName, bool isEdge)
+            {
+                Name = name;
+                IsGoogle = false;
+                GoogleLang = "";
+                IsF5TTS = false;
+                IsEdge = isEdge;
+                EdgeName = edgeName;
             }
             
             public VoiceItem(string name, bool isF5TTS)
@@ -969,9 +1056,11 @@ namespace ThaiTTS
                 IsGoogle = false;
                 GoogleLang = "";
                 IsF5TTS = isF5TTS;
+                IsEdge = false;
+                EdgeName = "";
             }
             
-            public override string ToString() => (IsGoogle || IsF5TTS) ? $"{Name}" : $"{Name}  [{Info?.Language}]";
+            public override string ToString() => (IsGoogle || IsF5TTS || IsEdge) ? $"{Name}" : $"{Name}  [{Info?.Language}]";
         }
 
         private class LangItem
