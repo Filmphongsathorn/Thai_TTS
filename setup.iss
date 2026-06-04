@@ -12,6 +12,7 @@ ArchitecturesInstallIn64BitMode=x64
 
 [Files]
 Source: "publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "dist\edge-tts.exe"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\ThaiTTS"; Filename: "{app}\ThaiTTS.exe"; IconFilename: "{app}\appicon_rounded.ico"
