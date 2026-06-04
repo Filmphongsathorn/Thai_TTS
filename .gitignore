@@ -1,0 +1,20 @@
+# Build folders
+bin/
+obj/
+publish/
+Output/
+*.exe
+*.dll
+*.pdb
+*.json
+
+# AI Models and Environment
+*.safetensors
+backend/venv/
+backend/__pycache__/
+*.wav
+*.mp3
+
+# IDE
+.vs/
+*.user
