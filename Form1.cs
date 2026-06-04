@@ -628,14 +628,14 @@ namespace ThaiTTS
                 string outFile = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "edge_tts_out.mp3");
                 if (System.IO.File.Exists(outFile)) System.IO.File.Delete(outFile);
 
-                string edgeCli = System.IO.Path.Combine(Application.StartupPath, "edge-tts.exe");
+                string edgeCli = System.IO.Path.Combine(Application.StartupPath, "backend", "venv", "Scripts", "edge-tts.exe");
                 if (!System.IO.File.Exists(edgeCli))
                 {
-                    edgeCli = System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), "edge-tts.exe");
+                    edgeCli = System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), "backend", "venv", "Scripts", "edge-tts.exe");
                     if (!System.IO.File.Exists(edgeCli))
                     {
-                        edgeCli = System.IO.Path.Combine(Application.StartupPath, "backend", "venv", "Scripts", "edge-tts.exe");
-                        if (!System.IO.File.Exists(edgeCli)) edgeCli = "edge-tts"; // Fallback to PATH
+                        edgeCli = @"C:\Users\filmz\Downloads\ThaiTTS\ThaiTTS\backend\venv\Scripts\edge-tts.exe";
+                        if (!System.IO.File.Exists(edgeCli)) edgeCli = "edge-tts";
                     }
                 }
                 
