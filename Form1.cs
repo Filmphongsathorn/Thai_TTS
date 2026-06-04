@@ -605,8 +605,6 @@ namespace ThaiTTS
             return list;
         }
 
-        }
-
         private async Task PlayBytesWithMediaPlayerAsync(byte[] bytes, double volume, int speed, CancellationToken token)
         {
             if (bytes == null || bytes.Length == 0) return;
