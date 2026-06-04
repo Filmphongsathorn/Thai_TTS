@@ -629,6 +629,14 @@ namespace ThaiTTS
                 if (System.IO.File.Exists(outFile)) System.IO.File.Delete(outFile);
 
                 string edgeCli = System.IO.Path.Combine(Application.StartupPath, "backend", "venv", "Scripts", "edge-tts.exe");
+                if (!System.IO.File.Exists(edgeCli))
+                {
+                    edgeCli = System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), "backend", "venv", "Scripts", "edge-tts.exe");
+                    if (!System.IO.File.Exists(edgeCli))
+                    {
+                        edgeCli = "edge-tts"; // Fallback to PATH
+                    }
+                }
                 
                 // Rate string e.g. +10% or -10%
                 string rateStr = "";
