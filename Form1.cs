@@ -616,7 +616,7 @@ namespace ThaiTTS
         {
             try
             {
-                string refAudioPath = System.IO.Path.Combine(Application.StartupPath, "red_hood_ref.wav");
+                string refAudioPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "red_hood_ref.wav");
                 string refText = "นี่คือเสียงต้นฉบับค่ะ";
                 
                 if (!System.IO.File.Exists(refAudioPath))
